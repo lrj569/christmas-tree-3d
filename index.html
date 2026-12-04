@@ -315,7 +315,7 @@
       gap: 9px;
     }
 
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
     .tab-btn {
       height: 35px;
@@ -924,8 +924,9 @@
   <div class="dock-wrapper">
     <section class="dock" aria-label="圣诞树自定义面板">
       <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="ornaments" role="tab" aria-selected="true">挂件装饰</button>
-        <button class="tab-btn" data-tab="tree" role="tab" aria-selected="false">圣诞树</button>
+        <button class="tab-btn active" data-tab="style" role="tab" aria-selected="true">圣诞树样式</button>
+        <button class="tab-btn" data-tab="skin" role="tab" aria-selected="false">树木皮肤</button>
+        <button class="tab-btn" data-tab="ornaments" role="tab" aria-selected="false">挂件装饰</button>
         <button class="tab-btn" data-tab="topper" role="tab" aria-selected="false">树顶星饰</button>
       </div>
 
@@ -999,51 +1000,78 @@
     // =========================================================================
     // 1. CONFIGURATION & STATE
     // =========================================================================
+    const TREE_STYLES = [
+      { id: 'classic',       name: '经典冷杉',   badge: '#2a6b3e', desc: '立体诺德曼冷杉 + 透明织布蕾丝流光' },
+      { id: 'aurora',        name: '极光云杉',   badge: '#2e8b7a', desc: 'Aurora Noël 极光夜空 + 双金环流光云杉' },
+      { id: 'particle_snow', name: '极光粒子树', badge: '#9ec5e6', desc: '冰雪极光星尘粒子树 + 地面星轨涟漪' },
+      { id: 'double_helix',  name: '双螺旋星树', badge: '#d98ab2', desc: '双螺旋交错流光粒子树 + 梦幻星河底座' },
+    ];
+
     const TREE_THEMES = {
       pine: {
-        name: '经典冷杉',
-        swatch: '#184726',
+        name: '经典翠绿',
+        swatch: '#1f6338',
         innerColor: new THREE.Color('#0c2113'),
         midColor: new THREE.Color('#1a4726'),
         tipColor: new THREE.Color('#306b3a'),
+        auroraTint: new THREE.Color('#1e5c4a'),
+        particleA: new THREE.Color('#2c7a48'),
+        particleB: new THREE.Color('#ffe09e'),
+        helixColor: new THREE.Color('#ffe29c'),
         roughness: 0.84,
         metalness: 0.02,
       },
-      frosty: {
-        name: '霜雪松',
-        swatch: '#86abab',
-        innerColor: new THREE.Color('#1f3b38'),
-        midColor: new THREE.Color('#4a7570'),
-        tipColor: new THREE.Color('#d6e6e8'),
-        roughness: 0.88,
-        metalness: 0.04,
-      },
       blush: {
-        name: '玫瑰粉松',
-        swatch: '#c48091',
-        innerColor: new THREE.Color('#4d2330'),
-        midColor: new THREE.Color('#8c4c5e'),
-        tipColor: new THREE.Color('#e3b4c0'),
-        roughness: 0.78,
+        name: '樱花粉紫',
+        swatch: '#d482a6',
+        innerColor: new THREE.Color('#4d2335'),
+        midColor: new THREE.Color('#9c4c70'),
+        tipColor: new THREE.Color('#f0b6d0'),
+        auroraTint: new THREE.Color('#8f4a73'),
+        particleA: new THREE.Color('#d97aa8'),
+        particleB: new THREE.Color('#ffe6f2'),
+        helixColor: new THREE.Color('#ffd6ec'),
+        roughness: 0.76,
         metalness: 0.08,
+      },
+      frosty: {
+        name: '霜雪银白',
+        swatch: '#9cc2cf',
+        innerColor: new THREE.Color('#1f3b40'),
+        midColor: new THREE.Color('#4f7d85'),
+        tipColor: new THREE.Color('#e0f0f5'),
+        auroraTint: new THREE.Color('#3d757a'),
+        particleA: new THREE.Color('#b8d8f0'),
+        particleB: new THREE.Color('#ffffff'),
+        helixColor: new THREE.Color('#e6f4ff'),
+        roughness: 0.86,
+        metalness: 0.05,
       },
       gold: {
         name: '鎏金香槟',
-        swatch: '#cfa352',
+        swatch: '#d6aa54',
         innerColor: new THREE.Color('#4d3812'),
-        midColor: new THREE.Color('#96712c'),
-        tipColor: new THREE.Color('#edd08a'),
-        roughness: 0.45,
-        metalness: 0.48,
+        midColor: new THREE.Color('#9c762e'),
+        tipColor: new THREE.Color('#f2d58f'),
+        auroraTint: new THREE.Color('#8f6e2d'),
+        particleA: new THREE.Color('#d9a84e'),
+        particleB: new THREE.Color('#fff1c7'),
+        helixColor: new THREE.Color('#ffe394'),
+        roughness: 0.44,
+        metalness: 0.5,
       },
       midnight: {
-        name: '午夜蓝松',
-        swatch: '#2e4e85',
+        name: '午夜星蓝',
+        swatch: '#32599e',
         innerColor: new THREE.Color('#0f1d38'),
-        midColor: new THREE.Color('#203b6b'),
-        tipColor: new THREE.Color('#537cb8'),
-        roughness: 0.74,
-        metalness: 0.12,
+        midColor: new THREE.Color('#224178'),
+        tipColor: new THREE.Color('#6492d6'),
+        auroraTint: new THREE.Color('#234c7d'),
+        particleA: new THREE.Color('#4a82d4'),
+        particleB: new THREE.Color('#d4e8ff'),
+        helixColor: new THREE.Color('#b8d8ff'),
+        roughness: 0.72,
+        metalness: 0.14,
       },
     };
 
@@ -1069,8 +1097,9 @@
     ];
 
     const state = {
-      activeTab: 'ornaments',
+      activeTab: 'style',
       selectedOrnament: 'burgundy',
+      treeStyle: 'classic', // 'classic' | 'aurora' | 'particle_snow' | 'double_helix'
       treeTheme: 'pine',
       lightsOn: true,
       ribbonOn: true,
@@ -1238,6 +1267,52 @@
       new THREE.MeshBasicMaterial({ map: createWinterNightSkyTexture(), side: THREE.BackSide, fog: false })
     );
     worldGroup.add(skyDome);
+
+    // 3a-2. Live Animated 3D Aurora Borealis Sky Curtain (Active for Aurora Spruce & Aurora Particle Tree)
+    const auroraUniforms = { uTime: { value: 0 }, uOpacity: { value: 0.0 } };
+    const auroraMat = new THREE.ShaderMaterial({
+      uniforms: auroraUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          if (uOpacity < 0.01) discard;
+          float wave1 = sin(vUv.x * 9.0 + uTime * 0.35) * 0.5 + 0.5;
+          float wave2 = sin(vUv.x * 16.0 - uTime * 0.25 + 1.4) * 0.5 + 0.5;
+          float curtain = pow(wave1 * 0.65 + wave2 * 0.35, 1.8);
+          float ray = pow(0.5 + 0.5 * sin(vUv.x * 46.0 + uTime * 0.6 + sin(vUv.x * 12.0) * 2.0), 3.0);
+          float vMask = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.18, vUv.y);
+          float hMask = smoothstep(0.0, 0.15, vUv.x) * smoothstep(1.0, 0.85, vUv.x);
+
+          vec3 emerald = vec3(0.08, 0.92, 0.58);
+          vec3 cyan = vec3(0.12, 0.62, 0.92);
+          vec3 violet = vec3(0.48, 0.24, 0.88);
+          vec3 col = mix(emerald, cyan, smoothstep(0.2, 0.68, vUv.y));
+          col = mix(col, violet, smoothstep(0.58, 0.95, vUv.y));
+
+          float alpha = (curtain * 0.58 + ray * 0.35) * vMask * hMask * uOpacity;
+          gl_FragColor = vec4(col * 0.95, clamp(alpha, 0.0, 0.72));
+        }
+      `,
+    });
+    const auroraGeo = new THREE.CylinderGeometry(30, 30, 15, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76);
+    const auroraCurtainMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    auroraCurtainMesh.position.y = 10.2;
+    auroraCurtainMesh.visible = false;
+    worldGroup.add(auroraCurtainMesh);
 
     // 3b. Undulating Photorealistic 3D Snowfield Terrain (Flat in Center Clearing, Rolling Snowdrifts Outside)
     function createSnowGroundTexture() {
@@ -1922,6 +1997,282 @@
     const laceRibbonMesh = new THREE.Mesh(createSpiralLaceRibbonGeometry(), laceRibbonMat);
     laceRibbonMesh.renderOrder = 3;
     treeGroup.add(laceRibbonMesh);
+
+    // =========================================================================
+    // 5b. ADDITIONAL TREE STYLES:
+    //     - Style 2 (Aurora Spruce): Twin glowing golden orbital light streams
+    //     - Style 3 (Aurora Particle): Icy silver-white shimmering particle cone + spiral + floor ripples
+    //     - Style 4 (Double Helix): Dense dreamy particle tree + crisscrossing double-helix ribbons + floor galaxy
+    // =========================================================================
+    const auroraSpiralGroup = new THREE.Group();
+    const doubleHelixGroup = new THREE.Group();
+    treeGroup.add(auroraSpiralGroup);
+    treeGroup.add(doubleHelixGroup);
+
+    const spiralGlowUniforms = {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color('#ffe29c') },
+      uLightStrength: { value: 1.0 },
+    };
+
+    function createGlowingSpiralTube(turns, direction, radiusScale, tubeRadius, yPhase = 0) {
+      const pts = [];
+      const steps = 280;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const hNorm = 0.02 + u * 0.96;
+        const angle = direction * u * Math.PI * 2 * turns + yPhase;
+        const r = getTreeRadiusAtHeight(hNorm, 0) * radiusScale + 0.06;
+        const y = TREE_BASE_Y + hNorm * TREE_HEIGHT;
+        pts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+      }
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, tubeRadius, 8, false);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: spiralGlowUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform float uTime;
+          uniform vec3 uColor;
+          uniform float uLightStrength;
+          varying vec2 vUv;
+          void main() {
+            float flow = 0.62 + 0.38 * sin(vUv.x * 24.0 - uTime * 3.2);
+            float pulse = exp(-pow(abs(fract(vUv.x - uTime * 0.18) - 0.5) * 9.0, 2.0));
+            float endFade = smoothstep(0.0, 0.04, vUv.x) * smoothstep(1.0, 0.96, vUv.x);
+            vec3 col = mix(uColor, vec3(1.0, 0.99, 0.94), pulse * 0.75);
+            float alpha = (0.48 + flow * 0.32 + pulse * 0.45) * endFade * uLightStrength;
+            gl_FragColor = vec4(col * (1.0 + pulse * 0.5), clamp(alpha, 0.0, 0.95));
+          }
+        `,
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    // Style 2: Twin golden orbital light strands wrapping outside the Nordic Spruce (aurora-noel look)
+    auroraSpiralGroup.add(createGlowingSpiralTube(6.8, 1, 1.12, 0.017, 0));
+    auroraSpiralGroup.add(createGlowingSpiralTube(6.8, 1, 1.15, 0.0085, 0.28));
+    auroraSpiralGroup.visible = false;
+
+    // Style 4 (and single strand for Style 3): Crisscrossing Double-Helix Light Ribbons
+    const helixStrandA = createGlowingSpiralTube(7.5, 1, 1.05, 0.016, 0);
+    const helixStrandB = createGlowingSpiralTube(7.5, -1, 1.05, 0.016, Math.PI);
+    doubleHelixGroup.add(helixStrandA);
+    doubleHelixGroup.add(helixStrandB);
+    doubleHelixGroup.visible = false;
+
+    // Shimmering 4,600-Particle 3D Christmas Tree Body (for Style 3 & Style 4)
+    const PTREE_COUNT = 4600;
+    const pTreePos = new Float32Array(PTREE_COUNT * 3);
+    const pTreeMix = new Float32Array(PTREE_COUNT); // 0..1 blend between skin color A & B
+    const pTreeSeed = new Float32Array(PTREE_COUNT * 3);
+    const rngPT = createRng(20260404);
+
+    for (let i = 0; i < PTREE_COUNT; i++) {
+      const hNorm = 1 - Math.sqrt(1 - rngPT() * 0.995);
+      const angle = rngPT() * Math.PI * 2;
+      const maxR = Math.pow(Math.max(0, 1 - hNorm), 0.94) * (TREE_MAX_RADIUS * 1.02);
+      // Concentrated near outer shell with soft glowing interior volume
+      const shell = rngPT() < 0.72 ? (0.76 + rngPT() * 0.26) : (0.18 + rngPT() * 0.6);
+      const r = maxR * shell;
+      const y = TREE_BASE_Y + hNorm * TREE_HEIGHT;
+
+      pTreePos[i * 3] = Math.cos(angle) * r;
+      pTreePos[i * 3 + 1] = y;
+      pTreePos[i * 3 + 2] = Math.sin(angle) * r;
+
+      pTreeMix[i] = rngPT();
+      pTreeSeed[i * 3] = rngPT() * Math.PI * 2;
+      pTreeSeed[i * 3 + 1] = 0.8 + rngPT() * 2.2;
+      pTreeSeed[i * 3 + 2] = 0.55 + rngPT() * 1.15;
+    }
+
+    const pTreeGeo = new THREE.BufferGeometry();
+    pTreeGeo.setAttribute('position', new THREE.BufferAttribute(pTreePos, 3));
+    pTreeGeo.setAttribute('aMix', new THREE.BufferAttribute(pTreeMix, 1));
+    pTreeGeo.setAttribute('aSeed', new THREE.BufferAttribute(pTreeSeed, 3));
+
+    const pTreeUniforms = {
+      uTime: { value: 0 },
+      uColorA: { value: new THREE.Color('#b8d8f0') },
+      uColorB: { value: new THREE.Color('#ffffff') },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      uReducedMotion: { value: 0.0 },
+    };
+
+    const pTreeMat = new THREE.ShaderMaterial({
+      uniforms: pTreeUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */ `
+        attribute float aMix;
+        attribute vec3 aSeed;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uReducedMotion;
+
+        varying float vMix;
+        varying float vTwinkle;
+
+        void main() {
+          vMix = aMix;
+          float wave = 0.55 + 0.45 * sin(uTime * aSeed.y + aSeed.x + position.y * 1.8);
+          float sparkle = pow(0.5 + 0.5 * sin(uTime * 2.4 + aSeed.x * 3.0), 7.0);
+          vTwinkle = mix(wave * 0.78 + sparkle * 0.85, 0.85, uReducedMotion);
+
+          vec3 pos = position;
+          pos.y += sin(uTime * 1.8 + aSeed.x) * 0.022 * (1.0 - uReducedMotion);
+          vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = (14.5 * aSeed.z * (0.75 + 0.4 * vTwinkle) * uPixelRatio) * (8.0 / max(1.0, -mvPosition.z));
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        varying float vMix;
+        varying float vTwinkle;
+
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv);
+          if (d > 0.5) discard;
+          float core = exp(-d * 11.5);
+          float halo = exp(-d * 4.5) * 0.5;
+          vec3 col = mix(uColorA, uColorB, clamp(vMix * 0.85 + core * 0.45, 0.0, 1.0));
+          float alpha = (core + halo) * vTwinkle * 0.85;
+          gl_FragColor = vec4(col * 1.08, clamp(alpha, 0.0, 0.95));
+        }
+      `,
+    });
+
+    const particleTreePoints = new THREE.Points(pTreeGeo, pTreeMat);
+    particleTreePoints.visible = false;
+    particleTreePoints.renderOrder = 2;
+    treeGroup.add(particleTreePoints);
+
+    // Concentric Luminous Particle Ripple Rings on the Floor (for Style 3 & Style 4 — just like Video 1 & Video 2!)
+    const RING_PT_COUNT = 2200;
+    const ringPos = new Float32Array(RING_PT_COUNT * 3);
+    const ringSeed = new Float32Array(RING_PT_COUNT * 2);
+    for (let i = 0; i < RING_PT_COUNT; i++) {
+      const ringIdx = i % 9;
+      const baseR = 1.65 + ringIdx * 0.42 + (rngPT() - 0.5) * 0.14;
+      const a = rngPT() * Math.PI * 2;
+      ringPos[i * 3] = Math.cos(a) * baseR;
+      ringPos[i * 3 + 1] = 0.06 + (rngPT() - 0.5) * 0.02;
+      ringPos[i * 3 + 2] = Math.sin(a) * baseR;
+      ringSeed[i * 2] = rngPT() * Math.PI * 2;
+      ringSeed[i * 2 + 1] = 0.5 + rngPT() * 1.1;
+    }
+    const ringGeo = new THREE.BufferGeometry();
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPos, 3));
+    ringGeo.setAttribute('aSeed', new THREE.BufferAttribute(ringSeed, 2));
+    const ringUniforms = {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color('#ffe2a8') },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    };
+    const galaxyFloorRings = new THREE.Points(
+      ringGeo,
+      new THREE.ShaderMaterial({
+        uniforms: ringUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          attribute vec2 aSeed;
+          uniform float uTime;
+          uniform float uPixelRatio;
+          varying float vAlpha;
+          void main() {
+            float r = length(position.xz);
+            float ang = uTime * (0.14 / max(1.0, r * 0.35));
+            float c = cos(ang); float s = sin(ang);
+            vec3 p = vec3(position.x * c - position.z * s, position.y, position.x * s + position.z * c);
+            vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+            gl_PointSize = (11.5 * aSeed.y * uPixelRatio) * (8.2 / max(1.0, -mvPosition.z));
+            float shimmer = 0.55 + 0.45 * sin(uTime * 1.8 + aSeed.x);
+            vAlpha = shimmer * smoothstep(5.6, 1.8, r) * 0.72;
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            if (d > 0.5) discard;
+            float g = exp(-d * 8.5);
+            gl_FragColor = vec4(uColor, g * vAlpha);
+          }
+        `,
+      })
+    );
+    galaxyFloorRings.visible = false;
+    scene.add(galaxyFloorRings);
+
+    // Master Tree Style & Skin Synchronizer
+    function applyTreeStyleAndSkin() {
+      const theme = TREE_THEMES[state.treeTheme] || TREE_THEMES.pine;
+      const style = state.treeStyle;
+
+      const isSolidPine = style === 'classic' || style === 'aurora';
+      const isParticleTree = style === 'particle_snow' || style === 'double_helix';
+
+      // Update solid pine foliage tint (classic emerald vs Nordic teal-spruce for aurora-noel)
+      foliageMat.roughness = theme.roughness;
+      foliageMat.metalness = theme.metalness;
+      const c = new THREE.Color();
+      foliageTransforms.forEach((b, idx) => {
+        const baseInner = style === 'aurora' && state.treeTheme === 'pine' ? new THREE.Color('#0c2824') : theme.innerColor;
+        const baseMid = style === 'aurora' && state.treeTheme === 'pine' ? theme.auroraTint : theme.midColor;
+        const baseTip = style === 'aurora' && state.treeTheme === 'pine' ? new THREE.Color('#3b8a74') : theme.tipColor;
+        if (b.depthLayer < 0.5) c.copy(baseInner).lerp(baseMid, b.depthLayer * 2);
+        else c.copy(baseMid).lerp(baseTip, (b.depthLayer - 0.5) * 2);
+        c.offsetHSL(b.tintJitter * 0.05, b.tintJitter * 0.08, b.tintJitter * 0.12 + b.hNorm * 0.02);
+        foliageMesh.setColorAt(idx, c);
+      });
+      foliageMesh.instanceColor.needsUpdate = true;
+
+      // Update particle tree & helix ribbon skin colors
+      if (style === 'particle_snow' && state.treeTheme === 'pine') {
+        // Video 1 signature icy-silver & aurora-white particle look
+        pTreeUniforms.uColorA.value.set('#9fd4e8');
+        pTreeUniforms.uColorB.value.set('#ffffff');
+        spiralGlowUniforms.uColor.value.set('#e2f2ff');
+        ringUniforms.uColor.value.set('#d4ebff');
+      } else {
+        pTreeUniforms.uColorA.value.copy(theme.particleA);
+        pTreeUniforms.uColorB.value.copy(theme.particleB);
+        spiralGlowUniforms.uColor.value.copy(theme.helixColor);
+        ringUniforms.uColor.value.copy(theme.helixColor);
+      }
+
+      // Toggle style-specific elements cleanly
+      auroraCurtainMesh.visible = style === 'aurora' || style === 'particle_snow';
+      auroraUniforms.uOpacity.value = auroraCurtainMesh.visible ? 0.85 : 0.0;
+      galaxyFloorRings.visible = isParticleTree;
+      helixStrandB.visible = style === 'double_helix';
+
+      // Solid vs particle visibility (respecting hand-gesture disperse state inside animate)
+      foliageMesh.userData.styleActive = isSolidPine;
+      trunk.userData.styleActive = isSolidPine;
+      particleTreePoints.userData.styleActive = isParticleTree;
+      laceRibbonMesh.userData.styleActive = style === 'classic';
+      auroraSpiralGroup.userData.styleActive = style === 'aurora';
+      doubleHelixGroup.userData.styleActive = isParticleTree;
+    }
+    applyTreeStyleAndSkin();
     setLoadTarget(68);
 
     // =========================================================================
@@ -2037,12 +2388,12 @@
     treeGroup.add(fairyPoints);
 
     // =========================================================================
-    // 7. LUXURY ORNAMENTS & TOPPER SYSTEM
+    // 7. LUXURY ORNAMENTS & TOPPER SYSTEM (PROUDLY OUTSIDE FOLIAGE — ZERO OCCLUSION!)
     // =========================================================================
-    const sharedBaubleGeo = new THREE.SphereGeometry(0.088, 26, 20);
-    const sharedCapGeo = new THREE.CylinderGeometry(0.02, 0.025, 0.028, 14);
-    const sharedLoopGeo = new THREE.TorusGeometry(0.014, 0.0035, 8, 16);
-    const sharedBandGeo = new THREE.TorusGeometry(0.087, 0.0058, 8, 30);
+    const sharedBaubleGeo = new THREE.SphereGeometry(0.104, 28, 22);
+    const sharedCapGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.036, 16);
+    const sharedLoopGeo = new THREE.TorusGeometry(0.016, 0.004, 8, 16);
+    const sharedBandGeo = new THREE.TorusGeometry(0.103, 0.006, 8, 32);
 
     const ornamentMaterials = {
       burgundy: new THREE.MeshPhysicalMaterial({ color: '#8a0f22', roughness: 0.07, metalness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.95 }),
@@ -2114,10 +2465,10 @@
           group.add(band);
         }
         const cap = new THREE.Mesh(sharedCapGeo, goldMetalMat);
-        cap.position.y = 0.094;
+        cap.position.y = 0.112;
         group.add(cap);
         const loop = new THREE.Mesh(sharedLoopGeo, goldMetalMat);
-        loop.position.y = 0.116;
+        loop.position.y = 0.136;
         group.add(loop);
       } else if (item.type === 'bow') {
         group.add(createVelvetBowMesh(1.12));
@@ -2321,8 +2672,8 @@
         miniBow.position.set(0, frameH * 0.5 + border + 0.004, 0.014);
         holder.add(miniBow);
 
-        // Place gracefully on outer pine boughs facing outward
-        const r = getTreeRadiusAtHeight(item.hNorm, item.angle) * 1.07 + 0.06;
+        // Place strictly OUTSIDE the outermost pine tips so leaves NEVER occlude the portrait frame!
+        const r = getTreeRadiusAtHeight(item.hNorm, item.angle) * 1.24 + 0.22;
         const y = TREE_BASE_Y + item.hNorm * TREE_HEIGHT;
         const homePos = new THREE.Vector3(Math.cos(item.angle) * r, y, Math.sin(item.angle) * r);
         holder.position.copy(homePos);
@@ -2352,19 +2703,25 @@
       });
     })();
 
+    // Place curated ornaments strictly OUTSIDE the outermost pine needle envelope (zero foliage occlusion, matching screenshot!)
     (function buildCuratedOrnaments() {
-      const types = ['burgundy', 'champagne', 'burgundy', 'pearl', 'bow', 'champagne', 'snowflake', 'sapphire', 'bell'];
-      const step = Math.max(1, Math.floor(branchTips.length / 46));
-      let idx = 0;
-      for (let i = 2; i < branchTips.length - 4; i += step) {
-        const tip = branchTips[i];
-        if (tip.hNorm > 0.9) continue;
-        const type = types[idx % types.length];
-        idx++;
+      const types = ['burgundy', 'champagne', 'pearl', 'sapphire', 'champagne', 'burgundy', 'bow', 'pearl', 'bell', 'snowflake', 'emerald', 'star'];
+      const total = 56;
+      const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < total; i++) {
+        const u = (i + 0.5) / total;
+        const hNorm = 0.08 + u * 0.82;
+        const angle = i * GOLDEN_ANGLE * 2.1;
+        const outerR = getTreeRadiusAtHeight(hNorm, angle) * 1.22 + 0.16;
+        const y = TREE_BASE_Y + hNorm * TREE_HEIGHT;
+        const type = types[i % types.length];
+
         const mesh = createOrnamentMesh(type);
-        mesh.position.set(tip.pos.x, tip.pos.y - 0.075, tip.pos.z);
-        mesh.lookAt(tip.pos.x * 2, tip.pos.y - 0.075, tip.pos.z * 2);
-        mesh.scale.setScalar(THREE.MathUtils.lerp(1.06, 0.76, tip.hNorm));
+        mesh.position.set(Math.cos(angle) * outerR, y, Math.sin(angle) * outerR);
+        mesh.lookAt(Math.cos(angle) * (outerR + 2), y, Math.sin(angle) * (outerR + 2));
+        // Varied luxury sizes just like the screenshot (larger baubles lower/mid, delicate near top)
+        const sizeJitter = 0.85 + ((i * 7) % 5) * 0.09;
+        mesh.scale.setScalar(THREE.MathUtils.lerp(1.16, 0.72, hNorm) * sizeJitter);
         curatedOrnamentsGroup.add(mesh);
       }
     })();
@@ -3073,13 +3430,13 @@
         return;
       }
 
-      // 2. Otherwise hang selected ornament on intact tree
+      // 2. Otherwise hang selected ornament cleanly OUTSIDE the foliage (never occluded by pine needles!)
       if (state.activeTab !== 'ornaments' || disperseProgress > 0.2) return;
       const hits = raycaster.intersectObject(treeHitMesh, false);
       if (hits.length > 0) {
         const localPt = treeGroup.worldToLocal(hits[0].point.clone());
         const radial = new THREE.Vector3(localPt.x, 0, localPt.z).normalize();
-        localPt.addScaledVector(radial, 0.05);
+        localPt.addScaledVector(radial, 0.24);
         addUserOrnament(state.selectedOrnament, localPt, true);
       }
     });
@@ -3151,30 +3508,17 @@
     function renderOptions() {
       optionsRow.innerHTML = '';
 
-      if (state.activeTab === 'ornaments') {
-        container.classList.add('is-placing');
-        hintText.textContent = '选择一款挂件，轻点树身即可挂上；拖动旋转，点击相框可细赏照片。';
-        ORNAMENT_CATALOG.forEach((item) => {
-          const btn = document.createElement('button');
-          btn.className = 'opt-card' + (state.selectedOrnament === item.id ? ' selected' : '');
-          btn.title = item.label;
-          btn.innerHTML = `<div class="orn-icon">${getOrnamentSvg(item)}</div><span>${item.label}</span>`;
-          btn.addEventListener('click', () => {
-            state.selectedOrnament = item.id;
-            renderOptions();
-          });
-          optionsRow.appendChild(btn);
-        });
-      } else if (state.activeTab === 'tree') {
+      if (state.activeTab === 'style') {
         container.classList.remove('is-placing');
-        hintText.textContent = '自由切换圣诞树材质、暖金闪烁灯串与盘旋蕾丝流光飘带。';
-        Object.entries(TREE_THEMES).forEach(([key, theme]) => {
+        const activeStyle = TREE_STYLES.find((s) => s.id === state.treeStyle) || TREE_STYLES[0];
+        hintText.textContent = `${activeStyle.name}：${activeStyle.desc}`;
+        TREE_STYLES.forEach((st) => {
           const btn = document.createElement('button');
-          btn.className = 'opt-card opt-pill' + (state.treeTheme === key ? ' selected' : '');
-          btn.innerHTML = `<span class="swatch" style="background:${theme.swatch}"></span><span>${theme.name}</span>`;
+          btn.className = 'opt-card opt-pill' + (state.treeStyle === st.id ? ' selected' : '');
+          btn.innerHTML = `<span class="swatch" style="background:${st.badge}"></span><span>${st.name}</span>`;
           btn.addEventListener('click', () => {
-            state.treeTheme = key;
-            applyTreeTheme(key);
+            state.treeStyle = st.id;
+            applyTreeStyleAndSkin();
             renderOptions();
           });
           optionsRow.appendChild(btn);
@@ -3191,13 +3535,40 @@
 
         const ribbonBtn = document.createElement('button');
         ribbonBtn.className = 'opt-card opt-pill' + (state.ribbonOn ? ' selected' : '');
-        ribbonBtn.innerHTML = `<span>${state.ribbonOn ? '〰 蕾丝流光' : '蕾丝关闭'}</span>`;
+        ribbonBtn.innerHTML = `<span>${state.ribbonOn ? '〰 流光丝带' : '丝带关闭'}</span>`;
         ribbonBtn.addEventListener('click', () => {
           state.ribbonOn = !state.ribbonOn;
-          laceRibbonMesh.visible = state.ribbonOn;
           renderOptions();
         });
         optionsRow.appendChild(ribbonBtn);
+      } else if (state.activeTab === 'skin') {
+        container.classList.remove('is-placing');
+        hintText.textContent = '为当前圣诞树切换不同色彩皮肤（适配全部 4 款圣诞树样式）。';
+        Object.entries(TREE_THEMES).forEach(([key, theme]) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-card opt-pill' + (state.treeTheme === key ? ' selected' : '');
+          btn.innerHTML = `<span class="swatch" style="background:${theme.swatch}"></span><span>${theme.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.treeTheme = key;
+            applyTreeStyleAndSkin();
+            renderOptions();
+          });
+          optionsRow.appendChild(btn);
+        });
+      } else if (state.activeTab === 'ornaments') {
+        container.classList.add('is-placing');
+        hintText.textContent = '选择一款挂件，轻点树身即可挂在松枝外侧（不被遮挡）；点击相框可细赏照片。';
+        ORNAMENT_CATALOG.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-card' + (state.selectedOrnament === item.id ? ' selected' : '');
+          btn.title = item.label;
+          btn.innerHTML = `<div class="orn-icon">${getOrnamentSvg(item)}</div><span>${item.label}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedOrnament = item.id;
+            renderOptions();
+          });
+          optionsRow.appendChild(btn);
+        });
       } else if (state.activeTab === 'topper') {
         container.classList.remove('is-placing');
         hintText.textContent = '为圣诞树挑一枚优雅的树顶装饰。';
@@ -3239,12 +3610,12 @@
         const o = state.userOrnaments.pop();
         if (o.mesh) userOrnamentsGroup.remove(o.mesh);
       }
+      state.treeStyle = 'classic';
       state.treeTheme = 'pine';
       state.lightsOn = true;
       state.ribbonOn = true;
       state.topper = 'star';
-      laceRibbonMesh.visible = true;
-      applyTreeTheme('pine');
+      applyTreeStyleAndSkin();
       buildTopper('star');
       updateUndoButton();
       renderOptions();
@@ -3257,6 +3628,7 @@
       btnMotion.setAttribute('aria-pressed', String(state.reducedMotion));
       motionLabel.textContent = state.reducedMotion ? '减弱动效' : '柔和动效';
       fairyUniforms.uReducedMotion.value = state.reducedMotion ? 1.0 : 0.0;
+      pTreeUniforms.uReducedMotion.value = state.reducedMotion ? 1.0 : 0.0;
       if (state.reducedMotion) currentAutoSpinSpeed = 0;
     }
 
@@ -3268,6 +3640,7 @@
 
     btnShare.addEventListener('click', async () => {
       const payload = {
+        s: state.treeStyle,
         t: state.treeTheme,
         l: state.lightsOn ? 1 : 0,
         r: state.ribbonOn ? 1 : 0,
@@ -3290,15 +3663,11 @@
       if (!hash.startsWith('#tree=')) return;
       try {
         const data = JSON.parse(decodeURIComponent(escape(atob(hash.slice(6)))));
-        if (data.t && TREE_THEMES[data.t]) {
-          state.treeTheme = data.t;
-          applyTreeTheme(data.t);
-        }
+        if (data.s && TREE_STYLES.some((x) => x.id === data.s)) state.treeStyle = data.s;
+        if (data.t && TREE_THEMES[data.t]) state.treeTheme = data.t;
         if (typeof data.l === 'number') state.lightsOn = data.l === 1;
-        if (typeof data.r === 'number') {
-          state.ribbonOn = data.r === 1;
-          laceRibbonMesh.visible = state.ribbonOn;
-        }
+        if (typeof data.r === 'number') state.ribbonOn = data.r === 1;
+        applyTreeStyleAndSkin();
         if (data.p && TOPPER_CATALOG.some((x) => x.id === data.p)) {
           state.topper = data.p;
           buildTopper(data.p);
@@ -3623,20 +3992,26 @@
 
       const solidScale = Math.max(0.001, 1.0 - THREE.MathUtils.smoothstep(disperseProgress, 0.04, 0.52));
       const showSolid = solidScale > 0.02;
-      foliageMesh.visible = showSolid;
-      trunk.visible = showSolid;
+      foliageMesh.visible = showSolid && Boolean(foliageMesh.userData.styleActive);
+      trunk.visible = showSolid && Boolean(trunk.userData.styleActive);
+      particleTreePoints.visible = showSolid && Boolean(particleTreePoints.userData.styleActive);
       curatedOrnamentsGroup.visible = showSolid;
       userOrnamentsGroup.visible = showSolid;
       // Keep all 5 portrait photo frames ALWAYS visible — they float & scatter freely in particle mode!
       photoOrnamentsGroup.visible = true;
       topperAnchor.visible = showSolid;
-      laceRibbonMesh.visible = state.ribbonOn && showSolid;
+      laceRibbonMesh.visible = state.ribbonOn && showSolid && Boolean(laceRibbonMesh.userData.styleActive);
+      auroraSpiralGroup.visible = state.ribbonOn && showSolid && Boolean(auroraSpiralGroup.userData.styleActive);
+      doubleHelixGroup.visible = state.ribbonOn && showSolid && Boolean(doubleHelixGroup.userData.styleActive);
       fairyPoints.visible = showSolid;
 
       foliageMesh.scale.setScalar(solidScale);
+      particleTreePoints.scale.setScalar(solidScale);
       curatedOrnamentsGroup.scale.setScalar(solidScale);
       userOrnamentsGroup.scale.setScalar(solidScale);
       laceRibbonMesh.scale.setScalar(solidScale);
+      auroraSpiralGroup.scale.setScalar(solidScale);
+      doubleHelixGroup.scale.setScalar(solidScale);
       topperAnchor.scale.setScalar(solidScale);
       morphParticles.visible = disperseProgress > 0.015;
 
@@ -3707,8 +4082,11 @@
 
       if (!state.reducedMotion) {
         laceRibbonUniforms.uTime.value = elapsed;
+        auroraUniforms.uTime.value = elapsed;
+        spiralGlowUniforms.uTime.value = elapsed;
+        pTreeUniforms.uTime.value = elapsed;
+        ringUniforms.uTime.value = elapsed;
         fireUniforms.uTime.value = elapsed;
-        // Organic gentle fireplace & candle flicker
         fireplaceLight.intensity = 3.9 + Math.sin(elapsed * 7.3) * 0.45 + Math.sin(elapsed * 13.1) * 0.25;
         candleFlames.forEach((f) => {
           const fl = Math.sin(elapsed * 6.5 + f.userData.phase) * 0.08;
@@ -3716,6 +4094,7 @@
         });
       }
       laceRibbonUniforms.uLightStrength.value = 0.28 + 0.72 * lightMult;
+      spiralGlowUniforms.uLightStrength.value = 0.25 + 0.75 * lightMult;
 
       if (activeTopperMesh) {
         const breath = state.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(elapsed * 1.45);
