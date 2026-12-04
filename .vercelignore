@@ -1,0 +1,14 @@
+# Managed by vercel-site-deployer
+node_modules
+.next
+.vercel
+.site-factory
+.env
+.env.*
+.env*.local
+auth.json
+*.pem
+*.key
+coverage
+playwright-report
+test-results

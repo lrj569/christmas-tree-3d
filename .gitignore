@@ -1,5 +1,6 @@
 .env
 .env.*
 .vercel
+reports/
 .DS_Store
 Thumbs.db
